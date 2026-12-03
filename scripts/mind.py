@@ -134,7 +134,8 @@ MODEL_TIERS = [
 
 
 def vram_gb():
-    """The biggest GPU memory on this machine in GB (0 if it can't tell)."""
+    """The biggest GPU memory on this machine in GB (0 if it can't tell). Every brand is asked, so an
+    AMD card next to a small NVIDIA one (an RX 6800 beside a GTX 1050 Ti) counts with its 16 GB."""
     best = 0.0
     try:   # NVIDIA: MiB
         out = subprocess.run(["nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
@@ -143,7 +144,7 @@ def vram_gb():
         best = max([best] + [float(x) / 1024 for x in out.stdout.split() if x.replace(".", "").isdigit()])
     except (OSError, subprocess.SubprocessError, ValueError):
         pass
-    if best == 0 and sys.platform == "win32":   # AMD on Windows: the driver's 64-bit size (WMI stops at 4 GB)
+    if sys.platform == "win32":   # AMD on Windows: the driver's 64-bit size (WMI stops at 4 GB)
         try:
             out = subprocess.run(["powershell", "-NoProfile", "-Command",
                                   "Get-ItemProperty 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Class\\"
@@ -154,11 +155,18 @@ def vram_gb():
             best = max([best] + [int(x) / 2**30 for x in out.stdout.split() if x.isdigit()])
         except (OSError, subprocess.SubprocessError, ValueError):
             pass
-    if best == 0:   # AMD on Linux: bytes
+    if sys.platform != "win32":   # AMD on Linux: bytes
         try:
             out = subprocess.run(["rocm-smi", "--showmeminfo", "vram", "--csv"], capture_output=True, text=True, timeout=10)
             best = max([best] + [int(x) / 2**30 for x in re.findall(r",(\d{9,})", out.stdout)][:1])
         except (OSError, subprocess.SubprocessError, ValueError):
+            pass
+        try:   # no rocm-smi: the amdgpu driver says it too
+            import glob
+            for f in glob.glob("/sys/class/drm/card*/device/mem_info_vram_total"):
+                with open(f) as fh:
+                    best = max(best, int(fh.read().strip()) / 2**30)
+        except (OSError, ValueError):
             pass
     return best
 
