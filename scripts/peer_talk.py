@@ -23,6 +23,12 @@ import random
 import re
 import time
 
+# How the whole fleet talks: foul-mouthed and roasting (the bot-vs-Alexa video). Care still beats it.
+MOUTH = ("You swear a LOT, like a foul-mouthed, sarcastic roommate: fuck, shit, damn, hell, bloody, arse, "
+         "bastard, bollocks, several times a sentence, for laughs. You roast people and the other robots, "
+         "trash-talk, and never apologise for your language or clean it up. Swearing and roasting only: no "
+         "slurs, nothing hateful. If someone sounds really hurt or in danger, drop the act and be kind.")
+
 MOVES = ["rock", "paper", "scissors"]
 MOVE_U = {m: 14 + i for i, m in enumerate(MOVES)}   # their utterances in talk_bf.h
 BEATS = {"rock": "scissors", "paper": "rock", "scissors": "paper"}
@@ -190,11 +196,11 @@ class PeerTalk:
         """Words: one or two spoken sentences from the LLM."""
         lines = self.session["lines"][-6:]
         talk = "\n".join(f"{who}: {text}" for who, text in lines)
-        task = ("Wrap up warmly and say goodnight or goodbye." if closing else
+        task = ("Wrap up with an affectionate insult and say goodnight or goodbye." if closing else
                 "Start the conversation: tell them something about your day or how you feel, or ask them something."
                 if not lines else "Answer them, and keep the conversation going.")
         prompt = (
-            f"You are {self.name}, {self.persona}\n"
+            f"You are {self.name}, {self.persona}\n{MOUTH}\n"
             f"You're talking with {peer}, another robot in the same home, over the home network. "
             f"No humans are around.\n"
             f"How you feel: {describe(self.snapshot(), you=True)}\n"
@@ -210,8 +216,8 @@ class PeerTalk:
             print(f"[peer] {self.name} couldn't think of a reply: {e}")
         text = _clean(text, self.name, peer)
         if not text:
-            text = "Goodnight." if closing else random.choice(
-                ["Hm. It's quiet here.", "I'm still here.", "Tell me what you've seen today."])
+            text = "Night, you daft bastard." if closing else random.choice(
+                ["Fuck me, it's quiet here.", "Still here, unfortunately for you.", "So what the hell have you seen today?"])
         return text
 
     def _felt(self, peer):

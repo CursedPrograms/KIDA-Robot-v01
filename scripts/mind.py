@@ -58,6 +58,12 @@ if not OLLAMA_HOST.startswith("http"):
     OLLAMA_HOST = "http://" + OLLAMA_HOST
 MIND_MODEL = os.environ.get("MIND_MODEL", "")   # "" = pick_model() sizes it to this PC's GPU
 VOICE = "Microsoft Zira Desktop"     # same as make_voice.ps1
+
+# How the whole fleet talks: foul-mouthed and roasting (the bot-vs-Alexa video). Care still beats it.
+MOUTH = ("You swear a LOT, like a foul-mouthed, sarcastic roommate: fuck, shit, damn, hell, bloody, arse, "
+         "bastard, bollocks, several times a sentence, for laughs. You roast people and the other robots, "
+         "trash-talk, and never apologise for your language or clean it up. Swearing and roasting only: no "
+         "slurs, nothing hateful. If someone sounds really hurt or in danger, drop the act and be kind.")
 MEMORY_DIR = os.path.join(os.path.expanduser("~"), ".robot_minds")
 LOG_DIR = os.path.join(MEMORY_DIR, "logs")
 MAX_NOTES = 40                        # things it chose to remember
@@ -432,7 +438,7 @@ class Mind:
                        'give its number as "phrase" (else null):\n' +
                        "\n".join(f"{n}: {t}" for n, t in self.phrases.items()) + "\n")
         system = (
-            f"You are {self.name}. {self.persona}\n\nYou are the mind of a real robot in a real room, "
+            f"You are {self.name}. {self.persona}\n\n{MOUTH}\n\nYou are the mind of a real robot in a real room, "
             "with people around. Stay in character: talk like yourself, with feeling and humour, never like "
             "a manual. You decide one small move at a time; the robot stands still while you think. "
             f"Your body has reflexes you can't turn off: {self.safety}. "
